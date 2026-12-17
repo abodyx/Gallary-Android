@@ -77,3 +77,13 @@ jobs:
           path: output/Gallary-v51.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gallary-v51-build-${{ github.run_number }}
+          name: Gallary v51 build ${{ github.run_number }}
+          files: output/Gallary-v51.apk
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
