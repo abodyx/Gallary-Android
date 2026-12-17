@@ -457,7 +457,7 @@ public class MainActivity extends Activity {
         albumBarCount.setSingleLine(true);
         bar.addView(albumBarCount, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        String[] labels = {"الكل", "إخفاء", "حذف", "إلغاء"};
+        String[] labels = {"الكل", "مجلد", "إخفاء", "حذف", "إلغاء"};
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
             TextView b = new TextView(this);
@@ -480,9 +480,21 @@ public class MainActivity extends Activity {
                     else for (Map.Entry<String, List<MediaItem>> e : albums) selectedAlbums.add(e.getKey());
                     if (selectedAlbums.isEmpty()) albumSelecting = false;
                     updateAlbumSelectionUi();
-                } else if (idx == 2) {
+                } else if (idx == 3) {
                     trashSelectedAlbums();
                 } else if (idx == 1) {
+                    if (selectedAlbums.size() < 2) {
+                        Toast.makeText(this, "حدد ألبومين على الأقل لعمل مجلد", Toast.LENGTH_SHORT).show();
+                    } else {
+                        java.util.List<String> sel = new ArrayList<>(selectedAlbums);
+                        String name = "مجلد " + sel.get(0);
+                        Set<String> folders = new HashSet<>(prefs().getStringSet("customFolders", new HashSet<>()));
+                        folders.add(name + "|" + String.join("|", sel));
+                        prefs().edit().putStringSet("customFolders", folders).apply();
+                        Toast.makeText(this, "تم إنشاء " + name, Toast.LENGTH_LONG).show();
+                        selectedAlbums.clear(); albumSelecting = false; refresh();
+                    }
+                } else if (idx == 2) {
                     int n = selectedAlbums.size();
                     for (String bucket : new HashSet<>(selectedAlbums)) setBucketHidden(bucket, true);
                     selectedAlbums.clear();
@@ -872,7 +884,7 @@ public class MainActivity extends Activity {
         addSheetRow(panel, "تحديث المكتبة", this::loadMedia);
         addSheetRow(panel, "الإعدادات", this::openSettings);
         addSheetRow(panel, "حول Gallary", () ->
-                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 70.0",
+                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 71.0",
                         Toast.LENGTH_LONG).show());
     }
 
