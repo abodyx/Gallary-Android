@@ -55,19 +55,24 @@ jobs:
           cd "$(dirname "$BUILD_SCRIPT")"
           bash ./build.sh
 
-      - name: Locate and upload APK
+      - name: Validate and stage signed APK
         shell: bash
         run: |
+          set -euo pipefail
+          APK="/home/runner/workspace/your_files/aboodi-gallery.apk"
+          test -s "$APK" || { echo "Expected signed APK not found: $APK"; find /home/runner/workspace -type f -name '*.apk' -ls; exit 1; }
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$AAPT" dump badging "$APK" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:"
           mkdir -p output
-          find source -type f -name '*.apk' -exec cp {} output/ \;
-          if [ -z "$(find output -type f -name '*.apk' -print -quit)" ]; then
-            echo "Build script completed but no APK was produced."
-            exit 1
-          fi
-      - name: Upload APK
+          cp "$APK" output/Gallary-v51.apk
+          ls -lh output/Gallary-v51.apk
+
+      - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Gallary-APK
-          path: output/*.apk
+          name: Gallary-v51-Installable
+          path: output/Gallary-v51.apk
           if-no-files-found: error
           retention-days: 14
