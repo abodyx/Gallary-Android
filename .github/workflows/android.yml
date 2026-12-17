@@ -45,14 +45,7 @@ jobs:
           test -n "$ZIP_FILE" || { echo "No source ZIP found"; exit 1; }
           unzip -q "$ZIP_FILE" -d source
           find source -maxdepth 5 -type f -print
-          echo '===== BUILD SCRIPT ====='
-          cat "$(find source -type f -name build.sh | head -n 1)"
-          for name in MainActivity.java MediaOps.java ViewerActivity.java MediaItem.java; do
-            file="$(find source -type f -name "$name" | head -n 1)"
-            if [ -n "$file" ]; then echo "===== $name ====="; cat "$file"; fi
-          done
-          echo '===== MANIFEST ====='
-          cat "$(find source -type f -name AndroidManifest.xml | head -n 1)"
+          python3 .github/patches/patch_gallery.py
 
       - name: Build APK using project build script
         shell: bash
