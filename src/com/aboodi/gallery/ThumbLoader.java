@@ -11,6 +11,7 @@ import java.util.concurrent.Executors;
 
 public class ThumbLoader {
     private static final ExecutorService pool = Executors.newFixedThreadPool(4);
+    private static final java.util.Map<String,Integer> retries = java.util.Collections.synchronizedMap(new java.util.HashMap<>());
     private static final java.util.Set<String> inFlight = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(96 * 1024 * 1024) {
@@ -25,12 +26,14 @@ public class ThumbLoader {
     public static void preload(Context ctx, MediaItem item, int px) {
         final String key = item.uri.toString() + "@" + px;
         if (cache.get(key) != null) return;
+        if (!inFlight.add(key)) return;
         final Context app = ctx.getApplicationContext();
         pool.execute(() -> {
             try {
                 Bitmap bmp = app.getContentResolver().loadThumbnail(item.uri, new Size(px, px), null);
                 if (bmp != null) cache.put(key, bmp);
             } catch (Exception ignored) {}
+            inFlight.remove(key);
         });
     }
 
@@ -73,8 +76,11 @@ public class ThumbLoader {
             // instead of leaving this cell black forever.
             main.postDelayed(() -> {
                 Bitmap ready = cache.get(key);
-                if (ready != null && key.equals(iv.getTag())) { iv.setAlpha(1f); iv.setImageBitmap(ready); }
-                else if (key.equals(iv.getTag())) load(ctx, item, iv, px);
+                if (ready != null && key.equals(iv.getTag())) { retries.remove(key); iv.setAlpha(1f); iv.setImageBitmap(ready); }
+                else if (key.equals(iv.getTag())) {
+                    int n = retries.getOrDefault(key, 0);
+                    if (n < 3) { retries.put(key, n + 1); load(ctx, item, iv, px); }
+                }
             }, 250);
             return;
         }
