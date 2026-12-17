@@ -10,7 +10,7 @@ rm -rf build && mkdir -p build/gen build/classes build/dex
 $BT/aapt2 compile --dir res -o build/res.zip
 $BT/aapt2 link -o build/unsigned.apk -I $AJAR --manifest AndroidManifest.xml \
   --java build/gen --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 69 --version-name 69.0 build/res.zip
+  --version-code 70 --version-name 70.0 build/res.zip
 javac -encoding UTF-8 -source 17 -target 17 -classpath $AJAR -d build/classes \
   $(find src build/gen -name '*.java')
 $BT/d8 --lib $AJAR --min-api 26 --output build/dex build/classes/com/aboodi/gallery/*.class
