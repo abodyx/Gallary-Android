@@ -1,0 +1,72 @@
+name: Build Gallary APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract source archive
+        shell: bash
+        run: |
+          mkdir -p source
+          ZIP_FILE="$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)"
+          test -n "$ZIP_FILE" || { echo "No source ZIP found"; exit 1; }
+          unzip -q "$ZIP_FILE" -d source
+          echo "Archive contents:"
+          find source -maxdepth 4 -type f | head -200
+
+      - name: Locate Gradle project
+        id: project
+        shell: bash
+        run: |
+          SETTINGS="$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)"
+          if [ -n "$SETTINGS" ]; then
+            ROOT="$(dirname "$SETTINGS")"
+          else
+            BUILD="$(find source -type f \( -name build.gradle -o -name build.gradle.kts \) | head -n 1)"
+            test -n "$BUILD" || { echo "No Gradle Android project found in ZIP"; exit 1; }
+            ROOT="$(dirname "$BUILD")"
+          fi
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+          echo "Project root: $ROOT"
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          cd "${{ steps.project.outputs.root }}"
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gallary-APK
+          path: |
+            source/**/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
