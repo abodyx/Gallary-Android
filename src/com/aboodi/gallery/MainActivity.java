@@ -558,6 +558,13 @@ public class MainActivity extends Activity {
                 }
                 else {
                     LinearLayout panel = showSheet("خيارات التحديد");
+                    addSheetRow(panel, "إضافة المحدد للمفضلة", () -> {
+                        Set<String> raw = new HashSet<>(prefs().getStringSet("favorites", new HashSet<>()));
+                        for (Long id : selected) raw.add(String.valueOf(id));
+                        prefs().edit().putStringSet("favorites", raw).apply();
+                        Toast.makeText(this, "أُضيف " + selected.size() + " للمفضلة", Toast.LENGTH_SHORT).show();
+                        clearSelection(); refresh();
+                    });
                     addSheetRow(panel, "كولاج", this::makeCollage);
                     addSheetRow(panel, "عرض شرائح", () -> {
                         MediaItem.current = selectedItems();
@@ -858,7 +865,7 @@ public class MainActivity extends Activity {
         addSheetRow(panel, "تحديث المكتبة", this::loadMedia);
         addSheetRow(panel, "الإعدادات", this::openSettings);
         addSheetRow(panel, "حول Gallary", () ->
-                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 67.0",
+                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 68.0",
                         Toast.LENGTH_LONG).show());
     }
 
