@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
-          test -n "$SDKMANAGER" || { echo "sdkmanager not found in runner Android SDK"; exit 1; }
+          test -n "$SDKMANAGER" || { echo "sdkmanager not found"; exit 1; }
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
@@ -38,40 +38,30 @@ jobs:
           ZIP_FILE="$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)"
           test -n "$ZIP_FILE" || { echo "No source ZIP found"; exit 1; }
           unzip -q "$ZIP_FILE" -d source
-          echo "Archive contents:"
-          find source -maxdepth 5 -type f | head -200
+          find source -maxdepth 5 -type f -print
 
-      - name: Locate Gradle project
-        id: project
+      - name: Build APK using project build script
         shell: bash
         run: |
-          SETTINGS="$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)"
-          if [ -n "$SETTINGS" ]; then
-            ROOT="$(dirname "$SETTINGS")"
-          else
-            BUILD="$(find source -type f \( -name build.gradle -o -name build.gradle.kts \) | head -n 1)"
-            test -n "$BUILD" || { echo "No Gradle Android project found in ZIP"; exit 1; }
-            ROOT="$(dirname "$BUILD")"
-          fi
-          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
-          echo "Project root: $ROOT"
+          BUILD_SCRIPT="$(find source -type f -name build.sh | head -n 1)"
+          test -n "$BUILD_SCRIPT" || { echo "build.sh not found"; exit 1; }
+          chmod +x "$BUILD_SCRIPT"
+          cd "$(dirname "$BUILD_SCRIPT")"
+          bash ./build.sh
 
-      - name: Build debug APK
+      - name: Locate and upload APK
         shell: bash
         run: |
-          cd "${{ steps.project.outputs.root }}"
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug --stacktrace
-          else
-            gradle assembleDebug --stacktrace
+          mkdir -p output
+          find source -type f -name '*.apk' -exec cp {} output/ \;
+          if [ -z "$(find output -type f -name '*.apk' -print -quit)" ]; then
+            echo "Build script completed but no APK was produced."
+            exit 1
           fi
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Gallary-APK
-          path: |
-            source/**/build/outputs/apk/**/*.apk
+          path: output/*.apk
           if-no-files-found: error
           retention-days: 14
