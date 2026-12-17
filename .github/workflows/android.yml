@@ -24,11 +24,7 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        shell: bash
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        uses: android-actions/setup-android@v3
 
       - name: Extract source archive
         shell: bash
@@ -38,7 +34,7 @@ jobs:
           test -n "$ZIP_FILE" || { echo "No source ZIP found"; exit 1; }
           unzip -q "$ZIP_FILE" -d source
           echo "Archive contents:"
-          find source -maxdepth 4 -type f | head -200
+          find source -maxdepth 5 -type f | head -250
 
       - name: Locate Gradle project
         id: project
@@ -54,6 +50,9 @@ jobs:
           fi
           echo "root=$ROOT" >> "$GITHUB_OUTPUT"
           echo "Project root: $ROOT"
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build debug APK
         shell: bash
