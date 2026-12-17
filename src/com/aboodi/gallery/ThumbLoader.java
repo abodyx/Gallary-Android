@@ -68,7 +68,16 @@ public class ThumbLoader {
         iv.animate().cancel();
         iv.setAlpha(1f);
         iv.setImageBitmap(null);
-        if (!inFlight.add(key)) return;
+        if (!inFlight.add(key)) {
+            // Another cell is already decoding this thumb; wait for the cache
+            // instead of leaving this cell black forever.
+            main.postDelayed(() -> {
+                Bitmap ready = cache.get(key);
+                if (ready != null && key.equals(iv.getTag())) { iv.setAlpha(1f); iv.setImageBitmap(ready); }
+                else if (key.equals(iv.getTag())) load(ctx, item, iv, px);
+            }, 250);
+            return;
+        }
         final Context app = ctx.getApplicationContext();
         pool.execute(() -> {
             Bitmap bmp = null;

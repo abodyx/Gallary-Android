@@ -850,7 +850,7 @@ public class MainActivity extends Activity {
         addSheetRow(panel, "تحديث المكتبة", this::loadMedia);
         addSheetRow(panel, "الإعدادات", this::openSettings);
         addSheetRow(panel, "حول Gallary", () ->
-                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 62.0",
+                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 63.0",
                         Toast.LENGTH_LONG).show());
     }
 
