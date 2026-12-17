@@ -457,7 +457,7 @@ public class MainActivity extends Activity {
         albumBarCount.setSingleLine(true);
         bar.addView(albumBarCount, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        String[] labels = {"الكل", "مجلد", "إخفاء", "حذف", "إلغاء"};
+        String[] labels = {"الكل", "تثبيت", "مجلد", "إخفاء", "حذف", "إلغاء"};
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
             TextView b = new TextView(this);
@@ -480,9 +480,15 @@ public class MainActivity extends Activity {
                     else for (Map.Entry<String, List<MediaItem>> e : albums) selectedAlbums.add(e.getKey());
                     if (selectedAlbums.isEmpty()) albumSelecting = false;
                     updateAlbumSelectionUi();
-                } else if (idx == 3) {
+                } else if (idx == 4) {
                     trashSelectedAlbums();
                 } else if (idx == 1) {
+                    Set<String> pinned = new HashSet<>(prefs().getStringSet("pinnedAlbums", new HashSet<>()));
+                    pinned.addAll(selectedAlbums);
+                    prefs().edit().putStringSet("pinnedAlbums", pinned).apply();
+                    Toast.makeText(this, "تم تثبيت " + selectedAlbums.size() + " ألبوم بالأعلى", Toast.LENGTH_SHORT).show();
+                    selectedAlbums.clear(); albumSelecting = false; refresh();
+                } else if (idx == 2) {
                     if (selectedAlbums.size() < 2) {
                         Toast.makeText(this, "حدد ألبومين على الأقل لعمل مجلد", Toast.LENGTH_SHORT).show();
                     } else {
@@ -494,7 +500,7 @@ public class MainActivity extends Activity {
                         Toast.makeText(this, "تم إنشاء " + name, Toast.LENGTH_LONG).show();
                         selectedAlbums.clear(); albumSelecting = false; refresh();
                     }
-                } else if (idx == 2) {
+                } else if (idx == 3) {
                     int n = selectedAlbums.size();
                     for (String bucket : new HashSet<>(selectedAlbums)) setBucketHidden(bucket, true);
                     selectedAlbums.clear();
@@ -884,7 +890,7 @@ public class MainActivity extends Activity {
         addSheetRow(panel, "تحديث المكتبة", this::loadMedia);
         addSheetRow(panel, "الإعدادات", this::openSettings);
         addSheetRow(panel, "حول Gallary", () ->
-                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 72.0",
+                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 73.0",
                         Toast.LENGTH_LONG).show());
     }
 
@@ -1090,6 +1096,8 @@ public class MainActivity extends Activity {
                     albums.add(0, new java.util.AbstractMap.SimpleEntry<>(parts[0], items));
             }
         }
+        Set<String> pinned = prefs().getStringSet("pinnedAlbums", new HashSet<>());
+        albums.sort((a, b) -> Boolean.compare(pinned.contains(b.getKey()), pinned.contains(a.getKey())));
         String order = prefs().getString("albumOrder", "");
         if (!order.isEmpty()) {
             List<String> names = java.util.Arrays.asList(order.split("\n"));
