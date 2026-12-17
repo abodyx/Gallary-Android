@@ -11,8 +11,9 @@ import java.util.concurrent.Executors;
 
 public class ThumbLoader {
     private static final ExecutorService pool = Executors.newFixedThreadPool(4);
+    private static final java.util.Set<String> inFlight = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     private static final Handler main = new Handler(Looper.getMainLooper());
-    private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(64 * 1024 * 1024) {
+    private static final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(96 * 1024 * 1024) {
         protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
 
@@ -67,12 +68,14 @@ public class ThumbLoader {
         iv.animate().cancel();
         iv.setAlpha(1f);
         iv.setImageBitmap(null);
+        if (!inFlight.add(key)) return;
         final Context app = ctx.getApplicationContext();
         pool.execute(() -> {
             Bitmap bmp = null;
             try { bmp = app.getContentResolver().loadThumbnail(item.uri, new Size(px, px), null); }
             catch (Exception ignored) {}
             if (bmp != null) cache.put(key, bmp);
+            inFlight.remove(key);
             final Bitmap result = bmp;
             main.post(() -> {
                 if (key.equals(iv.getTag()) && result != null) {
