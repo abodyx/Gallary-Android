@@ -840,17 +840,25 @@ public class MainActivity extends Activity {
         }
         LinearLayout panel = showSheet("خيارات العرض");
         addSheetRow(panel, "الأحدث أولًا", () -> {
-            prefs().edit().putBoolean("oldestFirst", false).apply();
+            prefs().edit().putBoolean("oldestFirst", false).putString("sortMode", "date").apply();
             loadMedia();
         });
         addSheetRow(panel, "الأقدم أولًا", () -> {
-            prefs().edit().putBoolean("oldestFirst", true).apply();
+            prefs().edit().putBoolean("oldestFirst", true).putString("sortMode", "date").apply();
+            loadMedia();
+        });
+        addSheetRow(panel, "الفرز بالاسم", () -> {
+            prefs().edit().putString("sortMode", "name").apply();
+            loadMedia();
+        });
+        addSheetRow(panel, "الفرز بالحجم · الأكبر أولًا", () -> {
+            prefs().edit().putString("sortMode", "size").apply();
             loadMedia();
         });
         addSheetRow(panel, "تحديث المكتبة", this::loadMedia);
         addSheetRow(panel, "الإعدادات", this::openSettings);
         addSheetRow(panel, "حول Gallary", () ->
-                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 66.0",
+                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 67.0",
                         Toast.LENGTH_LONG).show());
     }
 
@@ -947,11 +955,15 @@ public class MainActivity extends Activity {
                 b.putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, sel);
                 b.putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, args);
                 b.putString(android.content.ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
-                        MediaStore.Files.FileColumns.DATE_MODIFIED + (prefs().getBoolean("oldestFirst", false) ? " ASC" : " DESC"));
+                        ("name".equals(prefs().getString("sortMode", "date")) ? MediaStore.Files.FileColumns.DISPLAY_NAME + " ASC"
+                        : "size".equals(prefs().getString("sortMode", "date")) ? MediaStore.Files.FileColumns.SIZE + " DESC"
+                        : MediaStore.Files.FileColumns.DATE_MODIFIED + (prefs().getBoolean("oldestFirst", false) ? " ASC" : " DESC")));
                 c = getContentResolver().query(collection, proj, b, null);
             } else {
                 c = getContentResolver().query(collection, proj, sel, args,
-                        MediaStore.Files.FileColumns.DATE_MODIFIED + (prefs().getBoolean("oldestFirst", false) ? " ASC" : " DESC"));
+                        ("name".equals(prefs().getString("sortMode", "date")) ? MediaStore.Files.FileColumns.DISPLAY_NAME + " ASC"
+                        : "size".equals(prefs().getString("sortMode", "date")) ? MediaStore.Files.FileColumns.SIZE + " DESC"
+                        : MediaStore.Files.FileColumns.DATE_MODIFIED + (prefs().getBoolean("oldestFirst", false) ? " ASC" : " DESC")));
             }
             if (c == null) return items;
             while (c.moveToNext()) {
