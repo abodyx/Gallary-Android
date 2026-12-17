@@ -884,7 +884,7 @@ public class MainActivity extends Activity {
         addSheetRow(panel, "تحديث المكتبة", this::loadMedia);
         addSheetRow(panel, "الإعدادات", this::openSettings);
         addSheetRow(panel, "حول Gallary", () ->
-                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 71.0",
+                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 72.0",
                         Toast.LENGTH_LONG).show());
     }
 
@@ -2019,6 +2019,24 @@ public class MainActivity extends Activity {
         LinearLayout backupCard = settingsCard(page, "نسخة احتياطية");
         TextView backupBtn = chip("نسخ المفضلة إلى Download/GallaryBackup", false, this::backupFavorites);
         backupCard.addView(backupBtn);
+        TextView settingsBtn = chip("تصدير الإعدادات والمفضلة والمجلدات", false, () -> {
+            try {
+                java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS), "GallaryBackup");
+                dir.mkdirs();
+                java.io.File f = new java.io.File(dir, "gallary-settings.txt");
+                java.io.FileWriter w = new java.io.FileWriter(f);
+                w.write("favorites=" + prefs().getStringSet("favorites", new HashSet<>()) + "\n");
+                w.write("customFolders=" + prefs().getStringSet("customFolders", new HashSet<>()) + "\n");
+                w.write("hidden=" + prefs().getStringSet("hiddenBuckets", new HashSet<>()) + "\n");
+                w.write("sortMode=" + prefs().getString("sortMode", "date") + "\n");
+                w.close();
+                Toast.makeText(this, "تم التصدير إلى Download/GallaryBackup", Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "تعذر التصدير", Toast.LENGTH_SHORT).show();
+            }
+        });
+        backupCard.addView(settingsBtn);
         LinearLayout photoCard = settingsCard(page, "أعمدة الصور");
         chipRow(photoCard, new String[]{"3", "4", "5"}, photoCols() - 3, idx -> {
             prefs().edit().putInt("photoCols", idx + 3).apply();
