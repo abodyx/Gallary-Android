@@ -865,7 +865,7 @@ public class MainActivity extends Activity {
         addSheetRow(panel, "تحديث المكتبة", this::loadMedia);
         addSheetRow(panel, "الإعدادات", this::openSettings);
         addSheetRow(panel, "حول Gallary", () ->
-                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 68.0",
+                Toast.makeText(this, "Gallary · استوديو عبودي المحلي · النسخة 69.0",
                         Toast.LENGTH_LONG).show());
     }
 
@@ -926,8 +926,12 @@ public class MainActivity extends Activity {
     // ---------- data ----------
     private void loadMedia() {
         new Thread(() -> {
-            List<MediaItem> items = queryMedia(false);
-            runOnUiThread(() -> { MediaItem.all = items; refresh(); });
+            try {
+                List<MediaItem> items = queryMedia(false);
+                runOnUiThread(() -> { MediaItem.all = items; refresh(); });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "تعذر تحديث المكتبة، حاول مرة ثانية", Toast.LENGTH_SHORT).show());
+            }
         }).start();
     }
 
